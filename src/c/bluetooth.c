@@ -27,8 +27,12 @@ static void load_icons() {
     gbitmap_destroy(bluetooth_connected_image);
     gbitmap_destroy(bluetooth_disconnected_image);
   }
-  bluetooth_connected_image    = gbitmap_create_with_resource(key_indicator_theme != 5 ? RESOURCE_ID_IMAGE_BLUETOOTH_CONNECTED : RESOURCE_ID_IMAGE_BLUETOOTH_CONNECTED_INVERTED);
-  bluetooth_disconnected_image = gbitmap_create_with_resource(key_indicator_theme != 5 ? RESOURCE_ID_IMAGE_BLUETOOTH_DISCONNECTED : RESOURCE_ID_IMAGE_BLUETOOTH_DISCONNECTED_INVERTED);
+  bluetooth_connected_image    = gbitmap_create_with_resource(current_theme->invert_icons 
+      ? RESOURCE_ID_IMAGE_BLUETOOTH_CONNECTED_INVERTED 
+      : RESOURCE_ID_IMAGE_BLUETOOTH_CONNECTED);
+  bluetooth_disconnected_image = gbitmap_create_with_resource(current_theme->invert_icons
+      ? RESOURCE_ID_IMAGE_BLUETOOTH_DISCONNECTED_INVERTED 
+      : RESOURCE_ID_IMAGE_BLUETOOTH_DISCONNECTED);
   loaded_theme = key_indicator_theme;
 }
 

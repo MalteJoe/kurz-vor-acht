@@ -11,76 +11,10 @@
 
 static Window *window;
 
-static TextLayer 
-  *minuteLayer_2longlines,
-  *minuteLayer_2biglines,
-  *hourLayer, 
-  *dateLayer;
-
 static Layer 
+  *time_layer,
   *battery_layer,
   *bluetooth_layer;
-
-// Hacky way in order to squeeze the text for small displays with quick view some more
-static bool we_need_every_pixel = false;
-
-void set_theme() {
-  APP_LOG(APP_LOG_LEVEL_INFO,"Setting colors according to theme %d",key_indicator_theme);
-
-  GColor bkgnd, date, min, hr;
-  switch(key_indicator_theme) {
-    default:                              // B/W
-      bkgnd   = GColorBlack;
-      date    = GColorWhite;
-      min     = GColorWhite;
-      hr      = GColorWhite;
-      break;
-
-    case 1:                               // Blue
-      bkgnd   = GColorOxfordBlue;
-      date    = GColorWhite;
-      min     = GColorCeleste;
-      hr      = GColorPastelYellow;
-      break;
-
-    case 2:                               // Green
-      bkgnd   = GColorMidnightGreen;
-      date    = GColorWhite;
-      min     = GColorMintGreen;
-      hr      = GColorPastelYellow;
-      break;
-
-    case 3:                               // Red
-      bkgnd   = GColorBulgarianRose;
-      date    = GColorWhite;
-      min     = GColorMelon;
-      hr      = GColorPastelYellow;
-      break;
-
-    case 4:                               // Gray
-      bkgnd   = GColorDarkGray;
-      date    = GColorWhite;
-      min     = GColorPastelYellow;
-      hr      = GColorWhite;
-      break;
-
-    case 5:                               // White
-      bkgnd   = GColorWhite;
-      date    = GColorBlack;
-      min     = GColorDarkGray;
-      hr      = GColorBlack;
-      break;
-  }
-
-  window_set_background_color(window, bkgnd);
-
-  text_layer_set_text_color(dateLayer, date);
-
-  text_layer_set_text_color(minuteLayer_2longlines, min);
-  text_layer_set_text_color(minuteLayer_2biglines, min);
-
-  text_layer_set_text_color(hourLayer, hr);
-}
 
 //Compute and apply this watchface's layout (position, size, alignment) for
 //the given unobstructed screen bounds. Called once at startup, and again
@@ -90,30 +24,6 @@ void set_theme() {
 //load_bluetooth_layers() have created their layers and images.
 void layout_layers() {
   const GRect bounds = layer_get_unobstructed_bounds(window_get_root_layer(window));
-  //Get alignment. On round displays (Chalk) right/left aligned text can run
-  //into the curved bezel, so text is centered there instead.
-#ifdef PBL_ROUND
-  const GTextAlignment text_align = GTextAlignmentCenter;
-  const GAlign box_align = GAlignCenter;
-#else
-  const GTextAlignment text_align = key_indicator_text_align;
-  GAlign box_align;
-  switch (key_indicator_text_align) {
-  case 0:
-    box_align = GAlignBottomLeft;
-    break;
-  case 1:
-    box_align = PBL_IF_RECT_ELSE(GAlignBottom, GAlignCenter);
-    break;
-  case 2:
-  default:
-    box_align = GAlignBottomRight;
-    break;
-  };
-#endif
-
-  // Hacky way in order to squeeze the text for small displays with quick view some more
-  we_need_every_pixel = bounds.size.h < BASE_H;
 
   // bounding box with margins depending on the model
 #ifdef PBL_RECT
@@ -129,23 +39,8 @@ void layout_layers() {
 #else
   const GRect r_drawing_area = grect_inset(bounds, GEdgeInsets(5, 10, 10, 10));
 #endif
-  
-  GRect r_text_area = (GRect) {
-    .origin = GPointZero,
-    .size = { BASE_W, BASE_H - 10 }
-  };
-  grect_align(&r_text_area, &r_drawing_area, box_align, false);
 
-  // Minute Layers
-  text_layer_set_text_alignment(minuteLayer_2longlines, text_align);
-  layer_set_frame(text_layer_get_layer(minuteLayer_2longlines), grect_inset(r_text_area, GEdgeInsets(we_need_every_pixel ? 51 : 44, 0, 0, 0)));
-
-  text_layer_set_text_alignment(minuteLayer_2biglines, text_align);
-  layer_set_frame(text_layer_get_layer(minuteLayer_2biglines), grect_inset(r_text_area, GEdgeInsets(we_need_every_pixel ? 30 : 23, 0, 0, 0)));
-
-  // Hour Layer
-  text_layer_set_text_alignment(hourLayer, text_align);
-  layer_set_frame(text_layer_get_layer(hourLayer), grect_inset(r_text_area, GEdgeInsets(we_need_every_pixel ? 116 : 109, 0, 0, 0)));
+  time_update_layout(r_drawing_area);
 
   GRect battery_frame = layer_get_bounds(battery_layer);
   GRect bt_frame = layer_get_bounds(bluetooth_layer);
@@ -164,75 +59,6 @@ void layout_layers() {
 #endif
   layer_set_frame(battery_layer, battery_frame);
   layer_set_frame(bluetooth_layer, bt_frame);
-
-  // Date
-  GRect date_frame = (GRect) {
-    .origin = GPointZero,
-    .size = GSize(50, 18)
-  };
-  grect_align(&date_frame, &r_drawing_area, GAlignTop, false);
-  date_frame.origin.y -= 5;
-  layer_set_frame(text_layer_get_layer(dateLayer), date_frame);
-}
-
-void update_date_visibility() {
-  layer_set_hidden(text_layer_get_layer(dateLayer), !key_indicator_date);
-}
-
-void load_text_layers() {
-  //Load Fonts
-  GFont bitham          = fonts_get_system_font(FONT_KEY_BITHAM_42_LIGHT);
-  GFont bithamBold      = fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD);
-  GFont dateFont        = fonts_get_system_font(FONT_KEY_GOTHIC_18);
-  ResHandle robotoLight = resource_get_handle(RESOURCE_ID_FONT_ROBOTO_LIGHT_34);
-
-  //Actual position/size/alignment is applied by layout_layers(); GRectZero
-  //here is just a valid placeholder for text_layer_create().
-  minuteLayer_2longlines = text_layer_create(GRectZero);
-  text_layer_set_background_color(minuteLayer_2longlines, GColorClear);
-  text_layer_set_font(minuteLayer_2longlines, fonts_load_custom_font(robotoLight));
-  layer_add_child(window_get_root_layer(window), text_layer_get_layer(minuteLayer_2longlines));
-
-  minuteLayer_2biglines = text_layer_create(GRectZero);
-  text_layer_set_background_color(minuteLayer_2biglines, GColorClear);
-  text_layer_set_font(minuteLayer_2biglines, bitham);
-  layer_add_child(window_get_root_layer(window), text_layer_get_layer(minuteLayer_2biglines));
-
-  // Configure Hour Layer
-  hourLayer = text_layer_create(GRectZero);
-  text_layer_set_background_color(hourLayer, GColorClear);
-  text_layer_set_font(hourLayer, bithamBold);
-  layer_add_child(window_get_root_layer(window), text_layer_get_layer(hourLayer));
-  layer_set_clips(text_layer_get_layer(hourLayer), true);
-
-  // Configure DateLayer
-  dateLayer = text_layer_create(GRectZero);
-  text_layer_set_background_color(dateLayer, GColorClear);
-  text_layer_set_font(dateLayer, dateFont);
-  text_layer_set_text_alignment(dateLayer, GTextAlignmentCenter);
-  layer_add_child(window_get_root_layer(window), text_layer_get_layer(dateLayer));
-  layer_set_hidden(text_layer_get_layer(dateLayer), !key_indicator_date);
-}
-
-void update_time_text_2_long_lines(const char* minutes, const char* hours, const char* date) {
-  layer_set_hidden(text_layer_get_layer(minuteLayer_2longlines), false);
-  layer_set_hidden(text_layer_get_layer(minuteLayer_2biglines), true);
-  text_layer_set_text(minuteLayer_2longlines, minutes);
-  text_layer_set_text(hourLayer, hours);
-  text_layer_set_text(dateLayer, date);
-}
-
-void update_time_text_2_big_lines(const char* minutes, const char* hours, const char* date) {
-  // Hacky way in order to squeeze the text for small displays with quick view some more
-  if (we_need_every_pixel) {
-    update_time_text_2_long_lines(minutes, hours, date);
-    return;
-  }
-  layer_set_hidden(text_layer_get_layer(minuteLayer_2longlines), true);
-  layer_set_hidden(text_layer_get_layer(minuteLayer_2biglines), false);
-  text_layer_set_text(minuteLayer_2biglines, minutes);
-  text_layer_set_text(hourLayer, hours);
-  text_layer_set_text(dateLayer, date);
 }
 
 static void window_load(Window *window) {
@@ -240,26 +66,25 @@ static void window_load(Window *window) {
   //144x168 on Aplite/Basalt/Diorite/Flint, 180x180 round on Chalk, 200x228 on
   //Emery, ...) instead of assuming the old fixed 144x168 Aplite resolution.
   Layer *window_layer = window_get_root_layer(window);
+  window_set_background_color(window, current_theme->background);
   GRect bounds = layer_get_unobstructed_bounds(window_layer);
 
   //Create all layers, then position them for the current bounds.
-  load_text_layers();
+  time_layer = time_layer_create(bounds);
+  layer_add_child(window_layer, time_layer);
   battery_layer = battery_layer_create();
   layer_add_child(window_layer, battery_layer);
   bluetooth_layer = bluetooth_layer_create();
   layer_add_child(window_layer, bluetooth_layer);
-  layout_layers(bounds);
+  layout_layers();
 
-  set_theme();
   const time_t now = time(NULL);
-  display_time(localtime(&now));
+  time_update(localtime(&now));
 }
 
 static void window_unload(Window *window) {
-  text_layer_destroy(minuteLayer_2longlines);
-  text_layer_destroy(minuteLayer_2biglines);
-  text_layer_destroy(hourLayer);
-  text_layer_destroy(dateLayer);
+  layer_remove_from_parent(time_layer);
+  time_layer_destroy();
 
   layer_remove_from_parent(bluetooth_layer);
   bluetooth_layer_destroy();

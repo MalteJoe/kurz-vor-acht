@@ -22,9 +22,7 @@ Act as a careful Pebble watchface engineering reviewer. Do not implement the fea
 5. Ask the user to proceed to the next minimal step.
 
 ### Context:
-- SDK references:
-  - Pebble C SDK docs: https://developer.repebble.com/docs/c/
-  - Pebble best practices: https://developer.repebble.com/guides/best-practices/
+- SDK references: https://developer.repebble.com/llms.txt
   - sources in ~/.local/share/pebble-sdk/SDKs/current/sdk-core/pebble
 - Platform context can be derived from .vscode/c_cpp_properties.json
 - Watchface should respect the existing window and layout patterns and preserve compatibility with round and rectangle models

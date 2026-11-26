@@ -38,8 +38,8 @@ static void update_battery(BatteryChargeState charge_state) {
 static void battery_layer_update_callback(Layer *me, GContext* ctx) {
   const GColor color = s_charge_state.is_charging ? GColorIslamicGreen
       : s_charge_state.charge_percent <= red_percent ? 
-          PBL_IF_COLOR_ELSE(GColorRed, key_indicator_theme != 5 ? GColorWhite : GColorBlack)
-          : key_indicator_theme != 5 ? GColorWhite : GColorBlack;
+          PBL_IF_COLOR_ELSE(GColorRed, current_theme->invert_icons ? GColorBlack : GColorWhite)
+          : current_theme->invert_icons ? GColorBlack : GColorWhite;
   graphics_context_set_stroke_color(ctx, color);
   graphics_context_set_fill_color(ctx, color);
   graphics_fill_rect(ctx, GRect(2, 2, s_charge_state.charge_percent/100.0*11.0, 5), 0, GCornerNone);
@@ -54,8 +54,8 @@ static void load_icons() {
     gbitmap_destroy(battery_frame);
     gbitmap_destroy(battery_charging);
   }
-  battery_frame    = gbitmap_create_with_resource(key_indicator_theme != 5 ? RESOURCE_ID_IMAGE_BATTERY : RESOURCE_ID_IMAGE_BATTERY_INVERTED);
-  battery_charging = gbitmap_create_with_resource(key_indicator_theme != 5 ? RESOURCE_ID_IMAGE_BATTERY_CHARGE : RESOURCE_ID_IMAGE_BATTERY_CHARGE_INVERTED);
+  battery_frame    = gbitmap_create_with_resource(current_theme->invert_icons ? RESOURCE_ID_IMAGE_BATTERY_INVERTED : RESOURCE_ID_IMAGE_BATTERY);
+  battery_charging = gbitmap_create_with_resource(current_theme->invert_icons ? RESOURCE_ID_IMAGE_BATTERY_CHARGE_INVERTED : RESOURCE_ID_IMAGE_BATTERY_CHARGE);
   loaded_theme = key_indicator_theme;
 }
 

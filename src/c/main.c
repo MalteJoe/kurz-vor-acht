@@ -7,7 +7,7 @@
 #include "settings.h"
 
 static void handle_minute_tick(struct tm *tick_time, TimeUnits units_changed) {
-  display_time(tick_time);
+  time_update(tick_time);
 }
 
 static void in_received_handler(DictionaryIterator *iter, void *context) {
@@ -16,11 +16,9 @@ static void in_received_handler(DictionaryIterator *iter, void *context) {
   bluetooth_settings_changed();
   battery_settings_changed();
 
-  set_theme();
   layout_layers();
-  update_date_visibility();
   const time_t now = time(NULL);
-  display_time(localtime(&now));
+  time_update(localtime(&now));
 }
 
 static void init(void) {

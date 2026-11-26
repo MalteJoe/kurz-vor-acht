@@ -1,16 +1,62 @@
 #include "settings.h"
 
+static const Theme themePreset[] = {
+  [THEME_BLACK_WHITE] = {
+    .background   = GColorBlack,
+    .date         = GColorWhite,
+    .minutes      = GColorWhite,
+    .hours        = GColorWhite,
+    .invert_icons = false,
+  },
+  [THEME_BLUE] = {
+    .background   = GColorOxfordBlue,
+    .date         = GColorWhite,
+    .minutes      = GColorCeleste,
+    .hours        = GColorPastelYellow,
+    .invert_icons = false,
+  },
+  [THEME_GREEN] = {
+    .background   = GColorMidnightGreen,
+    .date         = GColorWhite,
+    .minutes      = GColorMintGreen,
+    .hours        = GColorPastelYellow,
+    .invert_icons = false,
+  },
+  [THEME_RED] = {
+    .background   = GColorBulgarianRose,
+    .date         = GColorWhite,
+    .minutes      = GColorMelon,
+    .hours        = GColorPastelYellow,
+    .invert_icons = false,
+  },
+  [THEME_GREY] = {
+    .background   = GColorDarkGray,
+    .date         = GColorWhite,
+    .minutes      = GColorPastelYellow,
+    .hours        = GColorWhite,
+    .invert_icons = false,
+  },
+  [THEME_WHITE_BLACK] = {
+    .background   = GColorWhite,
+    .date         = GColorBlack,
+    .minutes      = GColorDarkGray,
+    .hours        = GColorBlack,
+    .invert_icons = true,
+  },
+};
+
 //Default key values
 
-bool       key_indicator_fuzzy      = true;
-Visibility key_indicator_bluetooth  = WARN;
-bool       key_indicator_vibe       = true;
-Visibility key_indicator_batt_img   = WARN;
-bool       key_indicator_text_nrw   = false;
-bool       key_indicator_text_wien  = false;
-bool       key_indicator_date       = true;
-uint8_t    key_indicator_theme      = 0;
-uint8_t    key_indicator_text_align = 2;
+bool           key_indicator_fuzzy      = true;
+Visibility     key_indicator_bluetooth  = WARN;
+bool           key_indicator_vibe       = true;
+Visibility     key_indicator_batt_img   = WARN;
+bool           key_indicator_text_nrw   = false;
+bool           key_indicator_text_wien  = false;
+bool           key_indicator_date       = true;
+ThemePreset    key_indicator_theme      = THEME_BLACK_WHITE;
+uint8_t        key_indicator_text_align = 2;
+const Theme    *current_theme = &themePreset[THEME_BLACK_WHITE];
 
 static void log_settings() {
   APP_LOG(APP_LOG_LEVEL_DEBUG, "Settings:");
@@ -24,6 +70,17 @@ static void log_settings() {
   APP_LOG(APP_LOG_LEVEL_DEBUG, "theme=%d",      key_indicator_theme);
   APP_LOG(APP_LOG_LEVEL_DEBUG, "text_align=%d", key_indicator_text_align);
 } 
+
+static void apply_theme(int32_t theme_id) {
+  if (theme_id < 0 || theme_id >= THEME_COUNT) {
+    APP_LOG(APP_LOG_LEVEL_WARNING, "Invalid Theme ID %d, falling back to default", theme_id);
+    key_indicator_theme = THEME_BLACK_WHITE;
+  } else {
+    key_indicator_theme = (ThemePreset)theme_id;
+  }
+  // TODO: read custom color values for custom theme later
+  current_theme = &themePreset[key_indicator_theme];
+}
 
 //Set key IDs
 enum {
@@ -63,7 +120,7 @@ void load_persisted_settings() {
   key_indicator_text_nrw    = persist_exists(KEY_TEXT_NRW)    ? persist_read_bool(KEY_TEXT_NRW)   : key_indicator_text_nrw;
   key_indicator_text_wien   = persist_exists(KEY_TEXT_WIEN)   ? persist_read_bool(KEY_TEXT_WIEN)  : key_indicator_text_wien;
   key_indicator_date        = persist_exists(KEY_DATE)        ? persist_read_bool(KEY_DATE)       : key_indicator_date;
-  key_indicator_theme       = persist_exists(KEY_THEME)       ? persist_read_int (KEY_THEME)      : key_indicator_theme;
+  if (persist_exists(KEY_THEME)) apply_theme(persist_read_int(KEY_THEME));
   key_indicator_text_align  = persist_exists(KEY_TEXT_ALIGN)  ? persist_read_int (KEY_TEXT_ALIGN) : key_indicator_text_align;
   log_settings();
 }
@@ -136,13 +193,13 @@ void settings_process_update(DictionaryIterator *iter) {
 
   t = dict_find(iter, MESSAGE_KEY_ColorTheme);
   if (t != NULL) {
-    key_indicator_theme = t->value->int32;
+    apply_theme(t->value->int32);
   }
 
   t = dict_find(iter, MESSAGE_KEY_TextAlignment);
   if (t != NULL) {
     key_indicator_text_align = t->value->int32;
   }
-  
+
   log_settings();
 }
